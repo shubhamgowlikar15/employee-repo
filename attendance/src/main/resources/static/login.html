@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — AttendanceOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+          --bg: #0c0f14;
+          --surface: #141820;
+          --border: #1e2433;
+          --accent: #4f8ef7;
+          --accent-glow: rgba(79,142,247,0.18);
+          --text: #e8ecf4;
+          --muted: #6b7694;
+          --error: #f75f6b;
+          --success: #4be0a8;
+        }
+
+        html, body {
+          height: 100%;
+          background: var(--bg);
+          color: var(--text);
+          font-family: 'DM Sans', sans-serif;
+          overflow: hidden;
+        }
+
+        /* Background grid */
+        body::before {
+          content: '';
+          position: fixed;
+          inset: 0;
+          background-image:
+            linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px);
+          background-size: 48px 48px;
+          pointer-events: none;
+        }
+
+        /* Glow blob */
+        body::after {
+          content: '';
+          position: fixed;
+          width: 600px;
+          height: 600px;
+          background: radial-gradient(circle, rgba(79,142,247,0.08) 0%, transparent 70%);
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          pointer-events: none;
+        }
+
+        .page {
+          height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          z-index: 1;
+        }
+
+        .card {
+          width: 400px;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 16px;
+          padding: 44px 40px;
+          box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03) inset;
+          animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        @keyframes slideUp {
+          from { opacity: 0; transform: translateY(24px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 32px;
+        }
+
+        .logo-icon {
+          width: 36px;
+          height: 36px;
+          background: var(--accent);
+          border-radius: 8px;
+          display: grid;
+          place-items: center;
+        }
+
+        .logo-icon svg { width: 18px; height: 18px; fill: #fff; }
+
+        .logo-text {
+          font-family: 'Syne', sans-serif;
+          font-weight: 800;
+          font-size: 18px;
+          letter-spacing: -0.3px;
+          color: var(--text);
+        }
+
+        .logo-text span { color: var(--accent); }
+
+        h2 {
+          font-family: 'Syne', sans-serif;
+          font-size: 26px;
+          font-weight: 700;
+          margin-bottom: 6px;
+          letter-spacing: -0.4px;
+        }
+
+        .subtitle {
+          font-size: 13.5px;
+          color: var(--muted);
+          margin-bottom: 32px;
+        }
+
+        .field {
+          margin-bottom: 16px;
+        }
+
+        label {
+          display: block;
+          font-size: 12px;
+          font-weight: 500;
+          letter-spacing: 0.6px;
+          text-transform: uppercase;
+          color: var(--muted);
+          margin-bottom: 7px;
+        }
+
+        input {
+          width: 100%;
+          background: var(--bg);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          padding: 11px 14px;
+          font-size: 14px;
+          font-family: 'DM Sans', sans-serif;
+          color: var(--text);
+          outline: none;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input::placeholder { color: var(--muted); opacity: 0.6; }
+
+        input:focus {
+          border-color: var(--accent);
+          box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .btn {
+          width: 100%;
+          padding: 13px;
+          background: var(--accent);
+          color: #fff;
+          border: none;
+          border-radius: 8px;
+          font-family: 'Syne', sans-serif;
+          font-size: 15px;
+          font-weight: 700;
+          letter-spacing: 0.2px;
+          cursor: pointer;
+          margin-top: 8px;
+          transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .btn:hover {
+          background: #6a9ef9;
+          box-shadow: 0 8px 24px rgba(79,142,247,0.35);
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .btn.loading { pointer-events: none; opacity: 0.7; }
+
+        .btn .spinner {
+          display: none;
+          width: 16px; height: 16px;
+          border: 2px solid rgba(255,255,255,0.3);
+          border-top-color: #fff;
+          border-radius: 50%;
+          animation: spin 0.7s linear infinite;
+          position: absolute;
+          top: 50%; left: 50%;
+          transform: translate(-50%, -50%);
+        }
+
+        .btn.loading .spinner { display: block; }
+        .btn.loading .btn-text { opacity: 0; }
+
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+        .toast {
+          margin-top: 14px;
+          padding: 10px 14px;
+          border-radius: 7px;
+          font-size: 13.5px;
+          display: none;
+          animation: fadeIn 0.2s ease;
+        }
+
+        .toast.error  { background: rgba(247,95,107,0.12); border: 1px solid rgba(247,95,107,0.3); color: var(--error); }
+        .toast.info   { background: rgba(79,142,247,0.12); border: 1px solid rgba(79,142,247,0.3);  color: var(--accent); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+        .footer-note {
+          text-align: center;
+          font-size: 12px;
+          color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="card">
+        <div class="logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+            </div>
+            <div class="logo-text">Attendance<span>OS</span></div>
+        </div>
+
+        <h2>Welcome back</h2>
+        <p class="subtitle">Sign in to your workspace</p>
+
+        <div class="field">
+            <label>User ID</label>
+            <input id="userId" placeholder="e.g. USR0001" autocomplete="username">
+        </div>
+
+        <div class="field">
+            <label>Password</label>
+            <input id="password" type="password" placeholder="Enter password" autocomplete="current-password">
+        </div>
+
+        <button class="btn" onclick="login()" id="loginBtn">
+            <span class="btn-text">Sign In</span>
+            <div class="spinner"></div>
+        </button>
+
+        <div id="toast" class="toast"></div>
+
+        <div class="divider"></div>
+        <p class="footer-note">New here? Create an account.</p>
+
+        <div id="createSection" style="margin-top:16px;">
+            <div class="field">
+                <label>New User ID (optional)</label>
+                <input id="newUserId" placeholder="Leave blank for auto-generated">
+            </div>
+            <div class="field">
+                <label>Full Name</label>
+                <input id="newFullName" placeholder="Your name">
+            </div>
+            <div class="field">
+                <label>4-digit PIN</label>
+                <input id="newPassword" maxlength="4" placeholder="e.g. 1234">
+            </div>
+            <div class="field">
+                <label>Role</label>
+                <select id="newRole" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--text);">
+                    <option value="EMPLOYEE">Employee</option>
+                    <option value="ADMIN">Admin</option>
+                </select>
+            </div>
+            <button class="btn" style="margin-top:6px;" onclick="createAccount()">
+                <span class="btn-text">Create Account</span>
+                <div class="spinner"></div>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_USR = 'http://localhost:8080/api/users';
+    const API_ADM = 'http://localhost:8080/api/admin';
+
+    // Allow Enter key
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+    function showToast(msg, type = 'error') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast ${type}`;
+      t.style.display = 'block';
+    }
+
+    function setLoading(on) {
+      const btn = document.getElementById('loginBtn');
+      btn.classList.toggle('loading', on);
+    }
+
+    async function createAccount() {
+      const userIdInput = document.getElementById('newUserId').value.trim();
+      const fullName    = document.getElementById('newFullName').value.trim();
+      const password    = document.getElementById('newPassword').value.trim();
+      const role        = document.getElementById('newRole').value;
+
+      if (!fullName || !password) {
+        showToast('Full name and PIN are required.', 'error');
+        return;
+      }
+      if (password.length !== 4) {
+        showToast('PIN must be exactly 4 characters.', 'error');
+        return;
+      }
+
+      const payload = { fullName, password, role };
+      if (userIdInput) payload.userId = userIdInput;
+
+      try {
+        const res = await fetch(`${API_USR}/create-user`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          showToast(err || 'Failed to create user.', 'error');
+          return;
+        }
+
+        const data = await res.json();
+
+        if (role === 'ADMIN') {
+          fetch(`${API_ADM}/create/${data.userId}`, { method: 'POST' }).catch(() => {});
+        }
+
+        localStorage.setItem('userId',   data.userId);
+        localStorage.setItem('role',     data.role);
+        localStorage.setItem('fullName', data.fullName);
+
+        showToast('Account created! Redirecting…', 'info');
+        setTimeout(() => {
+          window.location.href = data.role === 'ADMIN' ? 'admin.html' : 'employee.html';
+        }, 600);
+      } catch {
+        showToast('Server error. Is the backend running?', 'error');
+      }
+    }
+
+    async function login() {
+      const userId   = document.getElementById('userId').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!userId || !password) { showToast('Please enter your User ID and password.'); return; }
+
+      setLoading(true);
+
+      try {
+        const res = await fetch(`${API_USR}/get-user-by-id/${userId}`);
+
+        if (!res.ok) {
+          setLoading(false);
+          showToast('User not found. Use the Create Account form below.', 'info');
+          const newIdInput = document.getElementById('newUserId');
+          if (newIdInput && !newIdInput.value) {
+            newIdInput.value = userId;
+          }
+          return;
+        }
+
+        const data = await res.json();
+
+        if (password !== data.password) {
+          showToast('Incorrect password. Please try again.');
+          setLoading(false);
+          return;
+        }
+
+        localStorage.setItem('userId',   data.userId);
+        localStorage.setItem('role',     data.role);
+        localStorage.setItem('fullName', data.fullName);
+
+        showToast('Login successful! Redirecting…', 'info');
+
+        setTimeout(() => {
+          window.location.href = data.role === 'ADMIN' ? 'admin.html' : 'employee.html';
+        }, 700);
+
+      } catch (err) {
+        showToast('Cannot reach server. Is the backend running?');
+        setLoading(false);
+      }
+    }
+</script>
+</body>
+</html>

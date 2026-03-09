@@ -1,0 +1,1150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — AttendanceOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+          --bg: #0c0f14;
+          --surface: #141820;
+          --surface2: #191e28;
+          --border: #1e2433;
+          --accent: #4f8ef7;
+          --accent-glow: rgba(79,142,247,0.18);
+          --text: #e8ecf4;
+          --muted: #6b7694;
+          --error: #f75f6b;
+          --success: #4be0a8;
+          --warning: #f7c948;
+          --pending: #f7a84f;
+          --sidebar-w: 220px;
+        }
+
+        html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+
+        body::before {
+          content: '';
+          position: fixed; inset: 0;
+          background-image:
+            linear-gradient(rgba(79,142,247,0.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(79,142,247,0.025) 1px, transparent 1px);
+          background-size: 48px 48px;
+          pointer-events: none; z-index: 0;
+        }
+
+        /* ══════════════════ LAYOUT ══════════════════ */
+        .shell { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+        /* ── Sidebar ── */
+        aside {
+          width: var(--sidebar-w);
+          flex-shrink: 0;
+          background: var(--surface);
+          border-right: 1px solid var(--border);
+          display: flex; flex-direction: column;
+          padding: 20px 0;
+          overflow: hidden;
+        }
+
+        .sidebar-logo {
+          display: flex; align-items: center; gap: 10px;
+          padding: 0 20px 24px;
+          border-bottom: 1px solid var(--border);
+          margin-bottom: 16px;
+        }
+
+        .logo-icon {
+          width: 32px; height: 32px;
+          background: var(--accent); border-radius: 8px;
+          display: grid; place-items: center; flex-shrink: 0;
+        }
+        .logo-icon svg { width: 16px; height: 16px; fill: #fff; }
+
+        .brand {
+          font-family: 'Syne', sans-serif;
+          font-weight: 800; font-size: 15px; letter-spacing: -0.3px;
+        }
+        .brand span { color: var(--accent); }
+
+        .sidebar-section {
+          font-size: 10px; font-weight: 700;
+          letter-spacing: 1.2px; text-transform: uppercase;
+          color: var(--muted); padding: 0 20px 8px;
+        }
+
+        .nav-item {
+          display: flex; align-items: center; gap: 10px;
+          padding: 10px 20px;
+          font-size: 13.5px; font-weight: 500;
+          color: var(--muted);
+          cursor: pointer;
+          border-left: 2px solid transparent;
+          transition: all 0.15s;
+          user-select: none;
+        }
+        .nav-item svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+        .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+        .nav-item.active {
+          color: var(--accent);
+          border-left-color: var(--accent);
+          background: rgba(79,142,247,0.08);
+        }
+
+        .sidebar-footer {
+          margin-top: auto;
+          padding: 16px 20px;
+          border-top: 1px solid var(--border);
+        }
+
+        .admin-badge {
+          display: flex; align-items: center; gap: 10px;
+          margin-bottom: 12px;
+        }
+        .avatar {
+          width: 32px; height: 32px; border-radius: 50%;
+          background: linear-gradient(135deg, var(--accent), #8b5cf6);
+          display: grid; place-items: center;
+          font-family: 'Syne', sans-serif; font-weight: 700;
+          font-size: 13px; color: #fff; flex-shrink: 0;
+        }
+        .admin-info { overflow: hidden; }
+        .admin-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .admin-role { font-size: 11px; color: var(--accent); font-weight: 500; }
+
+        .btn-logout {
+          width: 100%; padding: 8px;
+          background: transparent; border: 1px solid var(--border);
+          color: var(--muted); border-radius: 7px;
+          font-size: 13px; font-family: 'DM Sans', sans-serif;
+          cursor: pointer; transition: all 0.2s;
+        }
+        .btn-logout:hover { border-color: var(--error); color: var(--error); }
+
+        /* ── Main content ── */
+        .content-wrap {
+          flex: 1; overflow-y: auto; overflow-x: hidden;
+          display: flex; flex-direction: column;
+        }
+
+        /* Top bar */
+        .topbar {
+          position: sticky; top: 0; z-index: 50;
+          background: rgba(12,15,20,0.92);
+          backdrop-filter: blur(12px);
+          border-bottom: 1px solid var(--border);
+          padding: 0 32px; height: 56px;
+          display: flex; align-items: center; justify-content: space-between;
+          flex-shrink: 0;
+        }
+
+        .topbar-title {
+          font-family: 'Syne', sans-serif;
+          font-size: 17px; font-weight: 700; letter-spacing: -0.3px;
+        }
+
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+        .topbar-date { font-size: 12px; color: var(--muted); }
+
+        .refresh-btn {
+          padding: 6px 12px;
+          background: transparent; border: 1px solid var(--border);
+          color: var(--muted); border-radius: 6px;
+          font-size: 12px; cursor: pointer;
+          display: flex; align-items: center; gap: 6px;
+          font-family: 'DM Sans', sans-serif;
+          transition: all 0.2s;
+        }
+        .refresh-btn:hover { color: var(--accent); border-color: var(--accent); }
+        .refresh-btn svg { width: 12px; height: 12px; fill: currentColor; }
+
+        /* Sections */
+        .section {
+          display: none; padding: 28px 32px;
+          animation: fadeUp 0.35s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        .section.active { display: block; }
+
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(12px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ══════════════════ STAT CARDS ══════════════════ */
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+          margin-bottom: 28px;
+        }
+
+        .stat-card {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          padding: 20px 22px;
+        }
+
+        .stat-label {
+          font-size: 11px; font-weight: 600;
+          text-transform: uppercase; letter-spacing: 0.9px;
+          color: var(--muted); margin-bottom: 10px;
+        }
+
+        .stat-value {
+          font-family: 'Syne', sans-serif;
+          font-size: 32px; font-weight: 800; letter-spacing: -1px;
+        }
+
+        .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+        .stat-card.accent  .stat-value { color: var(--accent); }
+        .stat-card.success .stat-value { color: var(--success); }
+        .stat-card.warning .stat-value { color: var(--pending); }
+        .stat-card.danger  .stat-value { color: var(--error); }
+
+        /* ══════════════════ CARDS ══════════════════ */
+        .card {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 14px;
+          padding: 24px 28px;
+          margin-bottom: 20px;
+        }
+
+        .card-header {
+          display: flex; align-items: center; justify-content: space-between;
+          margin-bottom: 20px;
+        }
+
+        .card-title {
+          font-family: 'Syne', sans-serif;
+          font-size: 15px; font-weight: 700; letter-spacing: -0.2px;
+        }
+
+        .card-label {
+          font-size: 11px; font-weight: 600;
+          letter-spacing: 1px; text-transform: uppercase;
+          color: var(--muted); margin-bottom: 16px;
+        }
+
+        /* ══════════════════ TABLE ══════════════════ */
+        .table-wrap { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        thead th {
+          font-size: 11px; font-weight: 600;
+          text-transform: uppercase; letter-spacing: 0.8px;
+          color: var(--muted); padding: 10px 14px;
+          text-align: left; border-bottom: 1px solid var(--border);
+          white-space: nowrap;
+        }
+
+        tbody tr {
+          border-bottom: 1px solid rgba(30,36,51,0.5);
+          transition: background 0.15s;
+        }
+        tbody tr:hover { background: rgba(79,142,247,0.04); }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td { padding: 12px 14px; font-size: 13.5px; color: var(--text); vertical-align: middle; }
+
+        .badge {
+          display: inline-flex; align-items: center;
+          padding: 3px 10px; border-radius: 20px;
+          font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+          white-space: nowrap;
+        }
+        .badge-approved { background: rgba(75,224,168,0.12); color: var(--success); }
+        .badge-pending  { background: rgba(247,168,79,0.12);  color: var(--pending); }
+        .badge-rejected { background: rgba(247,95,107,0.12);  color: var(--error); }
+        .badge-employee { background: rgba(79,142,247,0.12);  color: var(--accent); }
+        .badge-admin    { background: rgba(139,92,246,0.12);  color: #a78bfa; }
+
+        .empty-state {
+          text-align: center; padding: 48px 20px;
+          color: var(--muted); font-size: 14px;
+        }
+        .empty-state .empty-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.4; }
+
+        /* ══════════════════ ACTIONS ══════════════════ */
+        .action-btn {
+          padding: 5px 12px; border-radius: 6px;
+          font-size: 12px; font-weight: 600;
+          font-family: 'DM Sans', sans-serif;
+          cursor: pointer; border: none; transition: all 0.2s;
+        }
+        .btn-approve {
+          background: rgba(75,224,168,0.12); color: var(--success);
+          border: 1px solid rgba(75,224,168,0.25);
+        }
+        .btn-approve:hover { background: rgba(75,224,168,0.22); }
+        .btn-reject {
+          background: rgba(247,95,107,0.12); color: var(--error);
+          border: 1px solid rgba(247,95,107,0.25);
+        }
+        .btn-reject:hover { background: rgba(247,95,107,0.22); }
+        .btn-delete {
+          background: rgba(247,95,107,0.08); color: var(--error);
+          border: 1px solid rgba(247,95,107,0.2);
+        }
+        .btn-delete:hover { background: rgba(247,95,107,0.18); }
+        .btn-view {
+          background: rgba(79,142,247,0.1); color: var(--accent);
+          border: 1px solid rgba(79,142,247,0.2);
+        }
+        .btn-view:hover { background: rgba(79,142,247,0.2); }
+
+        .action-group { display: flex; gap: 6px; }
+
+        /* ══════════════════ SEARCH & FILTERS ══════════════════ */
+        .toolbar {
+          display: flex; align-items: center; gap: 10px;
+          margin-bottom: 18px; flex-wrap: wrap;
+        }
+
+        .search-wrap {
+          flex: 1; min-width: 200px;
+          position: relative;
+        }
+        .search-wrap svg {
+          position: absolute; left: 11px; top: 50%;
+          transform: translateY(-50%);
+          width: 14px; height: 14px; fill: var(--muted);
+          pointer-events: none;
+        }
+        .search-input {
+          width: 100%;
+          background: var(--bg); border: 1px solid var(--border);
+          border-radius: 8px; padding: 9px 13px 9px 34px;
+          font-size: 13px; font-family: 'DM Sans', sans-serif;
+          color: var(--text); outline: none;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .search-input::placeholder { color: var(--muted); opacity: 0.6; }
+
+        .filter-select {
+          background: var(--bg); border: 1px solid var(--border);
+          border-radius: 8px; padding: 9px 12px;
+          font-size: 13px; font-family: 'DM Sans', sans-serif;
+          color: var(--text); outline: none; cursor: pointer;
+        }
+
+        /* ══════════════════ CREATE USER FORM ══════════════════ */
+        .form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+          margin-bottom: 14px;
+        }
+        .form-grid.full { grid-template-columns: 1fr; }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        label {
+          font-size: 11px; font-weight: 600;
+          letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted);
+        }
+        .form-input, .form-select {
+          background: var(--bg); border: 1px solid var(--border);
+          border-radius: 8px; padding: 10px 13px;
+          font-size: 13.5px; font-family: 'DM Sans', sans-serif;
+          color: var(--text); outline: none;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus, .form-select:focus {
+          border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .form-input::placeholder { color: var(--muted); opacity: 0.55; }
+
+        .form-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+        .btn-primary {
+          padding: 10px 22px;
+          background: var(--accent); color: #fff;
+          border: none; border-radius: 8px;
+          font-family: 'Syne', sans-serif;
+          font-size: 13.5px; font-weight: 700;
+          cursor: pointer; transition: background 0.2s, box-shadow 0.2s;
+        }
+        .btn-primary:hover { background: #6a9ef9; box-shadow: 0 6px 20px rgba(79,142,247,0.3); }
+
+        .btn-secondary {
+          padding: 10px 22px;
+          background: transparent; color: var(--muted);
+          border: 1px solid var(--border); border-radius: 8px;
+          font-family: 'DM Sans', sans-serif;
+          font-size: 13.5px; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-secondary:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+
+        /* ══════════════════ TOAST ══════════════════ */
+        #toast {
+          position: fixed; bottom: 28px; right: 28px;
+          padding: 12px 20px; border-radius: 10px;
+          font-size: 13.5px; max-width: 320px;
+          display: none; z-index: 999;
+          animation: toastIn 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+        #toast.error   { background: rgba(247,95,107,0.15); border: 1px solid rgba(247,95,107,0.3); color: var(--error); }
+        #toast.success { background: rgba(75,224,168,0.15); border: 1px solid rgba(75,224,168,0.3); color: var(--success); }
+        #toast.info    { background: rgba(79,142,247,0.15); border: 1px solid rgba(79,142,247,0.3); color: var(--accent); }
+
+        @keyframes toastIn {
+          from { opacity: 0; transform: translateX(20px); }
+          to   { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ══════════════════ CONFIRM MODAL ══════════════════ */
+        #confirmModal {
+          position: fixed; inset: 0; z-index: 300;
+          background: rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+          display: none; align-items: center; justify-content: center;
+        }
+        #confirmModal.open { display: flex; }
+        .confirm-card {
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 14px; padding: 32px; width: 380px;
+          animation: fadeUp 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+        .confirm-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+        .confirm-msg   { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+        .confirm-btns  { display: flex; gap: 10px; justify-content: flex-end; }
+
+        /* ══════════════════ LOADING ══════════════════ */
+        .skeleton {
+          background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+          background-size: 200% 100%;
+          animation: shimmer 1.4s infinite;
+          border-radius: 6px; height: 14px;
+        }
+        @keyframes shimmer {
+          from { background-position: 200% 0; }
+          to   { background-position: -200% 0; }
+        }
+
+        /* ══════════════════ DETAIL VIEW ══════════════════ */
+        .detail-panel {
+          display: none;
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 14px; padding: 24px 28px; margin-top: 20px;
+        }
+        .detail-panel.open { display: block; }
+        .detail-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 16px; }
+        .detail-item .di-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
+        .detail-item .di-value { font-size: 14px; font-weight: 500; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2d3550; }
+    </style>
+</head>
+<body>
+
+<div class="shell">
+
+    <!-- ══ SIDEBAR ══ -->
+    <aside>
+        <div class="sidebar-logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+            </div>
+            <span class="brand">Attendance<span>OS</span></span>
+        </div>
+
+        <div class="sidebar-section">Overview</div>
+        <div class="nav-item active" onclick="showSection('overview', this)">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            Dashboard
+        </div>
+
+        <div class="sidebar-section" style="margin-top:12px">Management</div>
+        <div class="nav-item" onclick="showSection('attendance', this)">
+            <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+            Attendance
+        </div>
+        <div class="nav-item" onclick="showSection('employees', this)">
+            <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            Employees
+        </div>
+        <div class="nav-item" onclick="showSection('users', this)">
+            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            Users
+        </div>
+
+        <div class="sidebar-section" style="margin-top:12px">Actions</div>
+        <div class="nav-item" onclick="showSection('create', this)">
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Create User
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="admin-badge">
+                <div class="avatar" id="avatarInitial">A</div>
+                <div class="admin-info">
+                    <div class="admin-name" id="adminName">Admin</div>
+                    <div class="admin-role">Administrator</div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="logout()">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- ══ CONTENT ══ -->
+    <div class="content-wrap">
+
+        <!-- Top bar -->
+        <div class="topbar">
+            <span class="topbar-title" id="topbarTitle">Dashboard</span>
+            <div class="topbar-right">
+                <span class="topbar-date" id="topbarDate">—</span>
+                <button class="refresh-btn" onclick="refreshCurrent()">
+                    <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                    Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- ══════ OVERVIEW ══════ -->
+        <div class="section active" id="sec-overview">
+            <div class="stats-grid">
+                <div class="stat-card accent">
+                    <div class="stat-label">Total Employees</div>
+                    <div class="stat-value" id="statTotal">—</div>
+                    <div class="stat-sub">Registered accounts</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-label">Pending Today</div>
+                    <div class="stat-value" id="statPending">—</div>
+                    <div class="stat-sub">Awaiting approval</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-label">Approved Today</div>
+                    <div class="stat-value" id="statApproved">—</div>
+                    <div class="stat-sub">Approved attendance</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-label">Rejected</div>
+                    <div class="stat-value" id="statRejected">—</div>
+                    <div class="stat-sub">This session</div>
+                </div>
+            </div>
+
+            <!-- Pending approvals quick card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Pending Approvals</span>
+                    <span style="font-size:12px;color:var(--muted)">Approve or reject employee check-ins</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Employee</th>
+                            <th>User ID</th>
+                            <th>Date</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="overviewPendingTable">
+                        <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⏳</div>Loading…</div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════ ATTENDANCE ══════ -->
+        <div class="section" id="sec-attendance">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">All Attendance Records</span>
+                </div>
+                <div class="toolbar">
+                    <div class="search-wrap">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                        <input type="text" class="search-input" id="attSearch" placeholder="Search by user ID or date…" oninput="filterAttendance()">
+                    </div>
+                    <select class="filter-select" id="attStatusFilter" onchange="filterAttendance()">
+                        <option value="">All Statuses</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Employee</th>
+                            <th>Date</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="attendanceTable">
+                        <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div>Loading…</div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════ EMPLOYEES ══════ -->
+        <div class="section" id="sec-employees">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Employee Directory</span>
+                </div>
+                <div class="toolbar">
+                    <div class="search-wrap">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                        <input type="text" class="search-input" id="empSearch" placeholder="Search by name or email…" oninput="filterEmployees()">
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Address</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="employeesTable">
+                        <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👥</div>Loading…</div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Employee detail panel -->
+            <div class="detail-panel" id="empDetail">
+                <div class="card-header">
+                    <span class="card-title">Attendance History for <span id="detailName">—</span></span>
+                    <button class="btn-secondary" style="padding:5px 12px;font-size:12px" onclick="closeDetail()">Close</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="detailTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════ USERS ══════ -->
+        <div class="section" id="sec-users">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">All Users</span>
+                </div>
+                <div class="toolbar">
+                    <div class="search-wrap">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                        <input type="text" class="search-input" id="userSearch" placeholder="Search by ID or name…" oninput="filterUsers()">
+                    </div>
+                    <select class="filter-select" id="userRoleFilter" onchange="filterUsers()">
+                        <option value="">All Roles</option>
+                        <option value="EMPLOYEE">Employee</option>
+                        <option value="ADMIN">Admin</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Full Name</th>
+                            <th>Role</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="usersTable">
+                        <tr><td colspan="4"><div class="empty-state"><div class="empty-icon">🔑</div>Loading…</div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════ CREATE USER ══════ -->
+        <div class="section" id="sec-create">
+            <div style="max-width:580px">
+                <div class="card">
+                    <div class="card-label">New User Account</div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label>User ID <span style="color:var(--muted);font-size:10px">(auto-generated if blank)</span></label>
+                            <input type="text" class="form-input" id="newUserId" placeholder="e.g. USR0005">
+                        </div>
+                        <div class="field">
+                            <label>Full Name *</label>
+                            <input type="text" class="form-input" id="newFullName" placeholder="Jane Doe">
+                        </div>
+                        <div class="field">
+                            <label>Password * <span style="color:var(--muted);font-size:10px">(4 chars)</span></label>
+                            <input type="text" class="form-input" id="newPassword" placeholder="e.g. 1234" maxlength="4">
+                        </div>
+                        <div class="field">
+                            <label>Role *</label>
+                            <select class="form-select" id="newRole">
+                                <option value="EMPLOYEE">Employee</option>
+                                <option value="ADMIN">Admin</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn-primary" onclick="createUser()">Create User</button>
+                        <button class="btn-secondary" onclick="clearCreateForm()">Clear</button>
+                    </div>
+                    <div id="createResult" style="margin-top:14px;display:none"></div>
+                </div>
+
+                <div class="card" id="createdUserCard" style="display:none; border-color: rgba(75,224,168,0.3);">
+                    <div class="card-label" style="color:var(--success)">✓ User Created Successfully</div>
+                    <div class="detail-grid" id="createdDetails"></div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- end content-wrap -->
+</div><!-- end shell -->
+
+<!-- Confirm modal -->
+<div id="confirmModal">
+    <div class="confirm-card">
+        <div class="confirm-title" id="confirmTitle">Confirm Action</div>
+        <div class="confirm-msg"  id="confirmMsg">Are you sure?</div>
+        <div class="confirm-btns">
+            <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+            <button class="btn-primary"   id="confirmOk" onclick="">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    const API_USR  = 'http://localhost:8080/api/users';
+    const API_EMP  = 'http://localhost:8080/api/employee';
+    const API_ATT  = 'http://localhost:8080/api/attendance';
+    const API_ADM  = 'http://localhost:8080/api/admin';
+
+    /* ── State ── */
+    let allAttendance = [];
+    let allEmployees  = [];
+    let allUsers      = [];
+    let currentSection = 'overview';
+
+    /* ══════════════════ INIT ══════════════════ */
+    function init() {
+      const role = localStorage.getItem('role');
+      if (role !== 'ADMIN') {
+        alert('Access denied. Admins only.');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const name = localStorage.getItem('fullName') || 'Admin';
+      document.getElementById('adminName').textContent = name;
+      document.getElementById('avatarInitial').textContent = name.charAt(0).toUpperCase();
+      document.getElementById('topbarDate').textContent = new Date().toLocaleDateString('en-IN', {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+      });
+
+      loadOverview();
+    }
+
+    /* ══════════════════ NAVIGATION ══════════════════ */
+    const sectionTitles = {
+      overview: 'Dashboard', attendance: 'Attendance Records',
+      employees: 'Employee Directory', users: 'User Management', create: 'Create User'
+    };
+
+    function showSection(id, el) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('sec-' + id).classList.add('active');
+      el.classList.add('active');
+      currentSection = id;
+      document.getElementById('topbarTitle').textContent = sectionTitles[id] || id;
+
+      // lazy-load
+      if (id === 'attendance') loadAttendance();
+      if (id === 'employees')  loadEmployees();
+      if (id === 'users')      loadUsers();
+      if (id === 'overview')   loadOverview();
+    }
+
+    function refreshCurrent() {
+      if (currentSection === 'overview')   loadOverview();
+      if (currentSection === 'attendance') loadAttendance();
+      if (currentSection === 'employees')  loadEmployees();
+      if (currentSection === 'users')      loadUsers();
+    }
+
+    /* ══════════════════ TOAST ══════════════════ */
+    let toastTimer;
+    function showToast(msg, type = 'info') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = type;
+      t.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.style.display = 'none', 3500);
+    }
+
+    /* ══════════════════ CONFIRM ══════════════════ */
+    function confirm2(title, msg, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent   = msg;
+      document.getElementById('confirmOk').onclick = () => { closeConfirm(); onOk(); };
+      document.getElementById('confirmModal').classList.add('open');
+    }
+    function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); }
+
+    /* ══════════════════ HELPERS ══════════════════ */
+    function fmtTime(t) {
+      if (!t) return '—';
+      const [h, m] = t.split(':'); const hr = parseInt(h);
+      return `${hr % 12 || 12}:${m} ${hr < 12 ? 'AM' : 'PM'}`;
+    }
+
+    function fmtDate(d) {
+      if (!d) return '—';
+      return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function badgeHtml(status) {
+      const map = { APPROVED: 'badge-approved', PENDING: 'badge-pending', REJECTED: 'badge-rejected' };
+      return `<span class="badge ${map[status] || ''}">${status}</span>`;
+    }
+
+    function roleBadge(role) {
+      return role === 'ADMIN'
+        ? `<span class="badge badge-admin">ADMIN</span>`
+        : `<span class="badge badge-employee">EMPLOYEE</span>`;
+    }
+
+    /* ══════════════════ OVERVIEW ══════════════════ */
+    async function loadOverview() {
+      try {
+        const [pendingRes, empRes] = await Promise.all([
+          fetch(`${API_ATT}/pending`),
+          fetch(`${API_EMP}/allemployees`)
+        ]);
+
+        const pending   = await pendingRes.json();
+        const employees = await empRes.json();
+
+        document.getElementById('statTotal').textContent   = employees.length;
+        document.getElementById('statPending').textContent = pending.length;
+        document.getElementById('statApproved').textContent = '—';
+        document.getElementById('statRejected').textContent = '—';
+
+        renderOverviewPending(pending);
+      } catch (e) {
+        showToast('Failed to load overview data.', 'error');
+      }
+    }
+
+    function renderOverviewPending(list) {
+      const tb = document.getElementById('overviewPendingTable');
+      if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">✅</div>No pending approvals</div></td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map((a, i) => `
+        <tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td>${a.employee?.user?.fullName || '—'}</td>
+          <td style="color:var(--muted);font-size:12px">${a.employee?.user?.userId || '—'}</td>
+          <td>${fmtDate(a.attendanceDate)}</td>
+          <td>${fmtTime(a.checkInTime)}</td>
+          <td>${fmtTime(a.checkOutTime)}</td>
+          <td>
+            <div class="action-group">
+              <button class="action-btn btn-approve" onclick="approveAtt(${a.id}, 'overview')">Approve</button>
+              <button class="action-btn btn-reject"  onclick="rejectAtt(${a.id},  'overview')">Reject</button>
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+
+    /* ══════════════════ ATTENDANCE ══════════════════ */
+    async function loadAttendance() {
+      try {
+        const res = await fetch(`${API_ATT}/all`);
+        allAttendance = await res.json();
+        renderAttendance(allAttendance);
+      } catch {
+        showToast('Failed to load attendance records.', 'error');
+      }
+    }
+
+    function renderAttendance(list) {
+      const tb = document.getElementById('attendanceTable');
+      if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div>No records found</div></td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map(a => `
+        <tr>
+          <td style="color:var(--muted)">${a.id}</td>
+          <td>${a.employee?.user?.fullName || '—'}</td>
+          <td>${fmtDate(a.attendanceDate)}</td>
+          <td>${fmtTime(a.checkInTime)}</td>
+          <td>${fmtTime(a.checkOutTime)}</td>
+          <td>${badgeHtml(a.status)}</td>
+          <td>
+            <div class="action-group">
+              <button class="action-btn btn-approve" onclick="approveAtt(${a.id}, 'attendance')">Approve</button>
+              <button class="action-btn btn-reject"  onclick="rejectAtt(${a.id},  'attendance')">Reject</button>
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+
+    function filterAttendance() {
+      const q   = document.getElementById('attSearch').value.toLowerCase();
+      const st  = document.getElementById('attStatusFilter').value;
+      const filtered = allAttendance.filter(a => {
+        const uid  = (a.employee?.user?.userId || '').toLowerCase();
+        const date = (a.attendanceDate || '').toLowerCase();
+        const matchQ  = !q  || uid.includes(q) || date.includes(q);
+        const matchSt = !st || a.status === st;
+        return matchQ && matchSt;
+      });
+      renderAttendance(filtered);
+    }
+
+    async function approveAtt(id, source) {
+      try {
+        await fetch(`${API_ATT}/approve/${id}`, { method: 'PUT' });
+        showToast('Attendance approved.', 'success');
+        if (source === 'overview') loadOverview();
+        else loadAttendance();
+      } catch { showToast('Failed to approve.', 'error'); }
+    }
+
+    async function rejectAtt(id, source) {
+      confirm2('Reject Attendance', 'Are you sure you want to reject this attendance record?', async () => {
+        // The backend doesn't expose a reject endpoint so we update status
+        // via approve flow — adapt if you add a reject endpoint
+        showToast('Rejection endpoint not implemented yet.', 'info');
+      });
+    }
+
+    /* ══════════════════ EMPLOYEES ══════════════════ */
+    async function loadEmployees() {
+      try {
+        const res = await fetch(`${API_EMP}/allemployees`);
+        allEmployees = await res.json();
+        renderEmployees(allEmployees);
+      } catch { showToast('Failed to load employees.', 'error'); }
+    }
+
+    function renderEmployees(list) {
+      const tb = document.getElementById('employeesTable');
+      if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👥</div>No employees found</div></td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map(e => `
+        <tr>
+          <td style="font-family:'Syne',sans-serif;font-size:12px;color:var(--accent)">${e.user?.userId || '—'}</td>
+          <td>${e.user?.fullName || '—'}</td>
+          <td style="color:var(--muted)">${e.email || '—'}</td>
+          <td>${e.phone || '—'}</td>
+          <td style="color:var(--muted);font-size:12px">${e.address || '—'}</td>
+          <td>
+            <div class="action-group">
+              <button class="action-btn btn-view" onclick="viewEmpHistory('${e.user?.userId}', '${e.user?.fullName}')">History</button>
+              <button class="action-btn btn-delete" onclick="deleteEmp('${e.user?.userId}')">Remove</button>
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+
+    function filterEmployees() {
+      const q = document.getElementById('empSearch').value.toLowerCase();
+      const filtered = allEmployees.filter(e =>
+        (e.user?.fullName || '').toLowerCase().includes(q) ||
+        (e.email || '').toLowerCase().includes(q) ||
+        (e.user?.userId || '').toLowerCase().includes(q)
+      );
+      renderEmployees(filtered);
+    }
+
+    async function viewEmpHistory(userId, name) {
+      document.getElementById('detailName').textContent = name || userId;
+      document.getElementById('empDetail').classList.add('open');
+      document.getElementById('detailTable').innerHTML =
+        `<tr><td colspan="4"><div class="empty-state">Loading…</div></td></tr>`;
+
+      try {
+        const res  = await fetch(`${API_ATT}/history/${userId}`);
+        const list = await res.json();
+        const tb   = document.getElementById('detailTable');
+        if (!list.length) {
+          tb.innerHTML = `<tr><td colspan="4"><div class="empty-state">No records for this employee.</div></td></tr>`;
+          return;
+        }
+        tb.innerHTML = list.reverse().map(a => `
+          <tr>
+            <td>${fmtDate(a.attendanceDate)}</td>
+            <td>${fmtTime(a.checkInTime)}</td>
+            <td>${fmtTime(a.checkOutTime)}</td>
+            <td>${badgeHtml(a.status)}</td>
+          </tr>`).join('');
+      } catch { showToast('Failed to load history.', 'error'); }
+    }
+
+    function closeDetail() {
+      document.getElementById('empDetail').classList.remove('open');
+    }
+
+    async function deleteEmp(userId) {
+      confirm2('Remove Employee', `Remove employee record for ${userId}? This cannot be undone.`, async () => {
+        try {
+          await fetch(`${API_EMP}/delete-employee/${userId}`, { method: 'DELETE' });
+          showToast('Employee removed.', 'success');
+          loadEmployees();
+        } catch { showToast('Failed to delete employee.', 'error'); }
+      });
+    }
+
+    /* ══════════════════ USERS ══════════════════ */
+    async function loadUsers() {
+      try {
+        const res = await fetch(`${API_USR}/get-all-users`);
+        allUsers = await res.json();
+        renderUsers(allUsers);
+      } catch { showToast('Failed to load users.', 'error'); }
+    }
+
+    function renderUsers(list) {
+      const tb = document.getElementById('usersTable');
+      if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="empty-icon">🔑</div>No users found</div></td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map(u => `
+        <tr>
+          <td style="font-family:'Syne',sans-serif;font-size:12px;color:var(--accent)">${u.userId}</td>
+          <td>${u.fullName}</td>
+          <td>${roleBadge(u.role)}</td>
+          <td>
+            <div class="action-group">
+              <button class="action-btn btn-delete" onclick="deleteUser('${u.userId}')">Delete</button>
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+
+    function filterUsers() {
+      const q  = document.getElementById('userSearch').value.toLowerCase();
+      const r  = document.getElementById('userRoleFilter').value;
+      const f  = allUsers.filter(u =>
+        (!q || u.userId.toLowerCase().includes(q) || u.fullName.toLowerCase().includes(q)) &&
+        (!r || u.role === r)
+      );
+      renderUsers(f);
+    }
+
+    async function deleteUser(userId) {
+      confirm2('Delete User', `Permanently delete user ${userId}? This will also remove associated employee/admin records.`, async () => {
+        try {
+          await fetch(`${API_USR}/delete/${userId}`, { method: 'DELETE' });
+          showToast('User deleted.', 'success');
+          loadUsers();
+        } catch { showToast('Failed to delete user.', 'error'); }
+      });
+    }
+
+    /* ══════════════════ CREATE USER ══════════════════ */
+    async function createUser() {
+      const userId   = document.getElementById('newUserId').value.trim();
+      const fullName = document.getElementById('newFullName').value.trim();
+      const password = document.getElementById('newPassword').value.trim();
+      const role     = document.getElementById('newRole').value;
+
+      if (!fullName || !password) { showToast('Full name and password are required.', 'error'); return; }
+      if (password.length !== 4)  { showToast('Password must be exactly 4 characters.', 'error'); return; }
+
+      const payload = { fullName, password, role };
+      if (userId) payload.userId = userId;
+
+      try {
+        const res  = await fetch(`${API_USR}/create-user`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          showToast(err || 'Failed to create user.', 'error');
+          return;
+        }
+
+        const data = await res.json();
+        showToast(`User ${data.userId} created!`, 'success');
+
+        // Also create admin record if role is ADMIN
+        if (role === 'ADMIN') {
+          await fetch(`${API_ADM}/create/${data.userId}`, { method: 'POST' }).catch(() => {});
+        }
+
+        // Show result card
+        document.getElementById('createdUserCard').style.display = 'block';
+        document.getElementById('createdDetails').innerHTML = `
+          <div class="detail-item"><div class="di-label">User ID</div><div class="di-value" style="color:var(--accent)">${data.userId}</div></div>
+          <div class="detail-item"><div class="di-label">Full Name</div><div class="di-value">${data.fullName}</div></div>
+          <div class="detail-item"><div class="di-label">Role</div><div class="di-value">${roleBadge(data.role)}</div></div>
+          <div class="detail-item"><div class="di-label">Password</div><div class="di-value" style="font-family:monospace">${data.password}</div></div>
+        `;
+
+        clearCreateForm(false);
+      } catch { showToast('Server error. Is the backend running?', 'error'); }
+    }
+
+    function clearCreateForm(hideResult = true) {
+      document.getElementById('newUserId').value   = '';
+      document.getElementById('newFullName').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('newRole').value     = 'EMPLOYEE';
+      if (hideResult) document.getElementById('createdUserCard').style.display = 'none';
+    }
+
+    /* ══════════════════ LOGOUT ══════════════════ */
+    function logout() {
+      localStorage.clear();
+      window.location.href = 'login.html';
+    }
+
+    // Boot
+    init();
+</script>
+</body>
+</html>
